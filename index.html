@@ -105,7 +105,7 @@ footer{padding-block:12px 110px}
 <section id="trash" hidden><div class="head"><h2>Menu yang dihapus</h2></div><ul class="group" id="gone"></ul></section>
 <footer><div class="head"><h2>Lainnya</h2></div><div class="group"><label id="fl"><span>Font minuman<small>Hanya untuk Cravy x Not So Fast - BTP</small></span><select id="font"><option value="">Inconsolata (asli)</option><option value="jb">JetBrains Mono</option></select></label>
 <label class="c" id="zl"><span>Zoom otomatis<small>Pratinjau mendekat ke menu yang sedang diedit</small></span><input type="checkbox" role="switch" id="zoom"></label>
-<div id="exr" hidden><span>Pindahkan data<small>Simpan perubahan ke file, atau buka dari file</small></span><button class="btn" id="exp">Simpan data</button><button class="btn" id="imp">Buka data</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+<div id="exr"><span>Pindahkan data<small>Simpan perubahan ke file, atau buka dari file</small></span><button class="btn" id="exp">Simpan data</button><button class="btn" id="imp">Buka data</button><input type="file" id="file" accept=".json,application/json" hidden></div>
 <div><span>Mulai dari awal<small>Semua nama, harga, dan menu kembali ke data awal</small></span><button class="btn red" id="reset" disabled>Kembalikan semua</button><span id="sure" hidden style="flex:1 1 100%">Hapus semua perubahan, termasuk menu baru? <button class="btn red" id="yes">Ya, kembalikan</button> <button class="btn" id="no">Batal</button></span></div></div></footer></main></div>
 <style>
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));z-index:40;transform:translate(-50%,16px);opacity:0;pointer-events:none;display:flex;gap:6px;align-items:center;max-width:calc(100vw - 32px);width:max-content;min-height:52px;padding:4px 8px 4px 20px;border-radius:26px;background:#24231f;color:#fff;box-shadow:0 6px 24px #0000003d;font-size:.9375rem;transition:opacity .2s,transform .25s}
@@ -432,6 +432,13 @@ $('font').onchange=()=>{font=$('font').value;all();queue('settings/main')};
 const ask=x=>{$('sure').hidden=!x;$('reset').hidden=x;(x?$('no'):$('reset')).focus()};
 $('reset').onclick=()=>ask(true);$('no').onclick=()=>ask(false);
 $('yes').onclick=()=>{const ids=Object.keys(ed);step(ids);ed={};sync();ids.forEach(i=>queue('items/'+i));ask(false);aim()};
+/* pindah perangkat lewat file */
+$('exp').onclick=()=>dl.save({filename:'Data menu Cravy.json',data:new Blob([JSON.stringify({ed,font})],{type:'application/json'})});
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!d||typeof d.ed!=='object'||!d.ed)throw Error('format');const baru={};for(const i in d.ed){const v=norm(i,d.ed[i]);if(v)baru[i]=v}
+    step([...new Set([...Object.keys(ed),...Object.keys(baru)])]);ed=baru;font=d.font==='jb'?'jb':'';$('font').value=font;sync();local();aim();say('Data dibuka. Perubahan sebelumnya di browser ini diganti.',false,true)}
+  catch{say('File tidak bisa dibaca. Pilih file dari tombol Simpan data.',true)}};
 document.querySelector('.stage').addEventListener('click',e=>{if(e.target.tagName!=='rect')focus(null)});
 try{[M,G,IMG]=await Promise.all([get('menu.json'),get('glyphs.json'),get('pics.json')]);build();all();let k0='h';try{const q=localStorage.getItem('cravy-versi');k0=K.includes(q)?q:'h'}catch{}show(k0);
   const start=d=>{if(d?.ed){for(const[i,v]of d.ed){if(v)ed[i]=v;else delete ed[i];pend.set('items/'+i,1)}all()}connect()};
